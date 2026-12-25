@@ -3,45 +3,54 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101114">
 <title>Мои смены</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101114;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:16px}
+body{margin:0;padding:16px;background:#101114;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 h1{font-size:27px;margin:8px 0 18px}
-h2{font-size:19px;margin:0 0 12px}
+h2{font-size:19px;margin:0 0 14px}
 button,input,select{font:inherit}
 button{border:0;border-radius:12px;padding:11px 14px;background:#30333b;color:white;cursor:pointer}
 button.primary{background:#5278ee}
-button.danger{background:#9d3434}
-input,select{background:#24262d;color:white;border:1px solid #41434b;border-radius:10px;padding:10px;width:100%;margin:5px 0 12px}
+button.danger{background:#963d3d}
+input,select{width:100%;padding:11px;background:#24262d;color:white;border:1px solid #41434b;border-radius:10px;margin:6px 0 13px}
+label{font-size:13px;color:#b9bbc4}
 .card{background:#1b1d23;border:1px solid #2c2e36;border-radius:17px;padding:15px;margin-bottom:14px}
 .row{display:flex;gap:8px;align-items:center}
-.row>*{flex:1}
-.month-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-.month-head button{padding:8px 13px}
+.row>*{flex:1;min-width:0}
+.month-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.month-head button{padding:8px 15px}
 .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .weekday{text-align:center;color:#92949d;font-size:12px;padding:5px 0}
-.day{min-height:62px;background:#24262d;border-radius:10px;padding:6px 3px;text-align:center;border:1px solid transparent;position:relative}
-.day.empty{background:transparent}
-.day.today{border-color:#5278ee}
-.day.work{background:#244532}
+.day{min-height:65px;background:#24262d;border-radius:10px;padding:6px 2px;text-align:center;border:1px solid transparent;overflow:hidden;cursor:pointer}
+.day.empty{background:transparent;cursor:default}
+.day.scheduled-work{background:#253d30}
+.day.scheduled-rest{background:#25262b}
+.day.work{background:#244e35}
+.day.today{background:#34466f;border:2px solid #82a5ff;box-shadow:0 0 8px #5278ee88;font-weight:bold}
+.day.today.work,.day.today.scheduled-work{background:#315c49;border-color:#82a5ff}
 .day.payment{box-shadow:inset 0 -3px #e3b34d}
 .day .num{font-size:13px}
-.day .money{font-size:10px;color:#a8e8b8;margin-top:5px;overflow:hidden}
-.day .hours{font-size:10px;color:#c5c6ce}
+.day .money{font-size:10px;color:#a8e8b8;margin-top:5px;white-space:nowrap}
+.day .process{font-size:9px;color:#d0d0d0;margin-top:3px;white-space:nowrap;overflow:hidden}
+.day .schedule-label{font-size:9px;color:#b8c5bd;margin-top:5px}
 .muted{color:#999ba5;font-size:13px}
+.small{font-size:12px;color:#92949d}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.stat{background:#24262d;padding:12px;border-radius:12px}
-.stat strong{display:block;font-size:20px;margin-top:5px}
+.stat{background:#24262d;padding:12px;border-radius:12px;min-width:0}
+.stat strong{display:block;font-size:19px;margin-top:5px;overflow-wrap:anywhere}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
 .actions button{flex:1;min-width:100px}
-.modal{display:none;position:fixed;inset:0;background:#000b;z-index:5;align-items:center;justify-content:center;padding:16px}
-.modal-box{background:#1b1d23;border-radius:18px;padding:18px;width:100%;max-width:420px;max-height:90vh;overflow:auto}
+.modal{display:none;position:fixed;inset:0;background:#000b;z-index:5;align-items:center;justify-content:center;padding:14px}
+.modal-box{background:#1b1d23;border-radius:18px;padding:18px;width:100%;max-width:430px;max-height:92vh;overflow:auto}
 .modal-box h2{margin-bottom:15px}
-label{font-size:13px;color:#b9bbc4}
+.result{background:#263c30;border:1px solid #416b50;padding:13px;border-radius:12px;margin:4px 0 14px}
+.result strong{font-size:23px;display:block;margin-top:4px}
+.hidden{display:none!important}
 canvas{width:100%;height:190px}
-.small{font-size:12px;color:#92949d}
+.schedule-info{background:#24262d;border-radius:12px;padding:12px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -55,26 +64,36 @@ canvas{width:100%;height:190px}
     <button onclick="changeMonth(1)">›</button>
   </div>
   <div class="calendar" id="calendar"></div>
-  <p class="muted">🟢 Рабочая смена · 🟡 Выплата</p>
+  <p class="muted">🟢 Рабочая вахта · ⚫ Отдых · 🟡 Выплата · 🔵 Сегодня</p>
+  <p class="small">Нажми на любой день, чтобы добавить или изменить смену.</p>
 </div>
 
 <div class="card">
   <h2>Статистика за месяц</h2>
   <div class="stat-grid">
     <div class="stat"><span class="muted">Заработано</span><strong id="monthEarn">0 ₽</strong></div>
+    <div class="stat"><span class="muted">Получено</span><strong id="monthPaid">0 ₽</strong></div>
+    <div class="stat"><span class="muted">Остаток</span><strong id="monthDebt">0 ₽</strong></div>
     <div class="stat"><span class="muted">Часы</span><strong id="monthHours">0</strong></div>
     <div class="stat"><span class="muted">Смены</span><strong id="monthShifts">0</strong></div>
-    <div class="stat"><span class="muted">Выплачено</span><strong id="monthPaid">0 ₽</strong></div>
+    <div class="stat"><span class="muted">Среднее за смену</span><strong id="monthAverage">0 ₽</strong></div>
   </div>
+</div>
+
+<div class="card">
+  <h2>Заработок по процессам</h2>
+  <div id="processStats" class="muted">Пока нет смен</div>
 </div>
 
 <div class="card">
   <h2>Статистика за год</h2>
   <div class="stat-grid">
     <div class="stat"><span class="muted">Заработано</span><strong id="yearEarn">0 ₽</strong></div>
+    <div class="stat"><span class="muted">Получено</span><strong id="yearPaid">0 ₽</strong></div>
+    <div class="stat"><span class="muted">Остаток</span><strong id="yearDebt">0 ₽</strong></div>
     <div class="stat"><span class="muted">Часы</span><strong id="yearHours">0</strong></div>
     <div class="stat"><span class="muted">Смены</span><strong id="yearShifts">0</strong></div>
-    <div class="stat"><span class="muted">Выплачено</span><strong id="yearPaid">0 ₽</strong></div>
+    <div class="stat"><span class="muted">Среднее за смену</span><strong id="yearAverage">0 ₽</strong></div>
   </div>
 </div>
 
@@ -84,7 +103,6 @@ canvas{width:100%;height:190px}
     <select id="chartYear" onchange="drawChart()" style="width:110px"></select>
   </div>
   <canvas id="chart" width="600" height="230"></canvas>
-  <p class="small">Сумма заработка по месяцам</p>
 </div>
 
 <div class="card">
@@ -94,8 +112,51 @@ canvas{width:100%;height:190px}
 </div>
 
 <div class="card">
+  <h2>Мой график вахты</h2>
+  <div class="schedule-info">
+    <div class="row">
+      <div>
+        <span class="muted">Работа</span>
+        <strong id="scheduleWork">33 дня</strong>
+      </div>
+      <div>
+        <span class="muted">Отдых</span>
+        <strong id="scheduleRest">10 дней</strong>
+      </div>
+    </div>
+    <p class="small" id="scheduleNext"></p>
+  </div>
+
+  <label>Дней работы</label>
+  <input id="workDays" type="number" min="1" value="33">
+
+  <label>Дней отдыха</label>
+  <input id="restDays" type="number" min="1" value="10">
+
+  <label>Первый день рабочей вахты</label>
+  <input id="scheduleStart" type="date" value="2026-12-19">
+
+  <button class="primary" onclick="saveSchedule()">Сохранить график</button>
+  <p class="small">График повторяется автоматически. Изменение графика не удаляет уже записанные смены.</p>
+</div>
+
+<div class="card">
+  <h2>Настройки процессов</h2>
+  <label>Стандартная ставка комплектовщика (₽)</label>
+  <input id="defaultRate" type="number" min="0" value="6386">
+
+  <label>Название нового процесса</label>
+  <div class="row">
+    <input id="newProcess" placeholder="Например, упаковщик">
+    <button onclick="addProcess()">Добавить</button>
+  </div>
+  <div id="processList" class="small"></div>
+  <button class="primary" onclick="saveSettings()">Сохранить настройки</button>
+</div>
+
+<div class="card">
   <h2>Резервная копия</h2>
-  <p class="muted">Сохрани копию данных, чтобы не потерять смены и выплаты.</p>
+  <p class="muted">Сохраняй копию данных, чтобы не потерять историю смен и график.</p>
   <div class="actions">
     <button onclick="exportData()">Скачать копию</button>
     <button onclick="document.getElementById('importFile').click()">Восстановить копию</button>
@@ -103,376 +164,679 @@ canvas{width:100%;height:190px}
   <input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importData(event)">
 </div>
 
+<!-- ОКНО СМЕНЫ -->
 <div class="modal" id="shiftModal">
-  <div class="modal-box">
-    <h2 id="modalDate"></h2>
-    <label>Заработок за смену (₽)</label>
-    <input id="earning" type="number" min="0" placeholder="Например, 5000">
-    <label>Количество рабочих часов</label>
-    <input id="hours" type="number" min="0" step="0.5" placeholder="Например, 11">
-    <div class="actions">
-      <button class="primary" onclick="saveShift()">Сохранить</button>
-      <button onclick="closeModal()">Закрыть</button>
-      <button class="danger" onclick="deleteShift()">Удалить</button>
-    </div>
+ <div class="modal-box">
+  <h2 id="modalDate">Смена</h2>
+
+  <label>Процесс</label>
+  <select id="process" onchange="processChanged()"></select>
+
+  <div id="pickerFields">
+   <label>Способ расчёта</label>
+   <select id="calcMode" onchange="calculate()">
+    <option value="norm">По выполнению плана</option>
+    <option value="manual">Ввести заработок вручную</option>
+   </select>
+
+   <div id="normFields">
+    <label>Дневная ставка (₽)</label>
+    <input id="dailyRate" type="number" min="0" value="6386" oninput="calculate()">
+
+    <label>План на день (товаров)</label>
+    <input id="plan" type="number" min="0" value="100" oninput="calculate()">
+
+    <label>Фактическая выработка (товаров)</label>
+    <input id="actual" type="number" min="0" value="100" oninput="calculate()">
+   </div>
   </div>
+
+  <div id="fixedFields" class="hidden">
+   <label>Фиксированная оплата за смену (₽)</label>
+   <input id="fixedAmount" type="number" min="0" placeholder="Например, 5000" oninput="calculate()">
+  </div>
+
+  <div id="manualFields" class="hidden">
+   <label>Заработок за смену вручную (₽)</label>
+   <input id="manualAmount" type="number" min="0" placeholder="Введите сумму" oninput="calculate()">
+  </div>
+
+  <div class="result">
+   <span class="muted">Расчётный заработок</span>
+   <strong id="resultAmount">0 ₽</strong>
+   <span class="small" id="resultDetail"></span>
+  </div>
+
+  <label>Рабочие часы</label>
+  <input id="hours" type="number" min="0" step="0.5" placeholder="Например, 11">
+
+  <label>Комментарий к смене</label>
+  <input id="shiftNote" placeholder="Необязательно">
+
+  <div class="actions">
+   <button class="primary" onclick="saveShift()">Сохранить</button>
+   <button onclick="closeModal()">Закрыть</button>
+   <button class="danger" onclick="deleteShift()">Удалить</button>
+  </div>
+ </div>
 </div>
 
+<!-- ОКНО ВЫПЛАТЫ -->
 <div class="modal" id="paymentModal">
-  <div class="modal-box">
-    <h2>Добавить выплату</h2>
-    <label>Дата</label>
-    <input id="payDate" type="date">
-    <label>Сумма (₽)</label>
-    <input id="payAmount" type="number" min="0" placeholder="Например, 10000">
-    <label>Тип выплаты</label>
-    <select id="payType">
-      <option value="Аванс">Аванс</option>
-      <option value="Зарплата">Зарплата</option>
-      <option value="Другое">Другое</option>
-    </select>
-    <label>Комментарий</label>
-    <input id="payNote" placeholder="Необязательно">
-    <div class="actions">
-      <button class="primary" onclick="savePayment()">Сохранить</button>
-      <button onclick="closePayment()">Отмена</button>
-    </div>
+ <div class="modal-box">
+  <h2>Добавить выплату</h2>
+  <label>Дата выплаты</label>
+  <input id="payDate" type="date">
+  <label>Сумма (₽)</label>
+  <input id="payAmount" type="number" min="0" placeholder="Например, 10000">
+  <label>Тип выплаты</label>
+  <select id="payType">
+   <option value="Аванс">Аванс</option>
+   <option value="Зарплата">Зарплата</option>
+   <option value="Другое">Другое</option>
+  </select>
+  <label>Комментарий</label>
+  <input id="payNote" placeholder="Необязательно">
+  <div class="actions">
+   <button class="primary" onclick="savePayment()">Сохранить</button>
+   <button onclick="closePayment()">Отмена</button>
   </div>
+ </div>
 </div>
 
 <script>
 const KEY = "my-shifts-v1";
 
-let data = JSON.parse(localStorage.getItem(KEY) || '{"shifts":{},"payments":[]}');
+let data;
+try {
+ data = JSON.parse(localStorage.getItem(KEY) || "{}");
+} catch(e) {
+ data = {};
+}
 
-if (!data.shifts) data.shifts = {};
-if (!data.payments) data.payments = [];
+if(!data.shifts) data.shifts = {};
+if(!Array.isArray(data.payments)) data.payments = [];
+if(!Array.isArray(data.processes)) data.processes = ["Комплектовщик","Грузчик"];
+if(!data.settings) data.settings = {dailyRate:6386};
+if(!data.schedule) {
+ data.schedule = {
+  workDays:33,
+  restDays:10,
+  start:"2026-12-19"
+ };
+}
 
 let current = new Date();
 let selectedDate = "";
 
-const months = [
-"Январь","Февраль","Март","Апрель","Май","Июнь",
-"Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"
-];
+const months = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
 
 function saveData(){
-  localStorage.setItem(KEY, JSON.stringify(data));
+ localStorage.setItem(KEY,JSON.stringify(data));
 }
 
 function money(n){
-  return Math.round(n).toLocaleString("ru-RU") + " ₽";
+ return (Number(n)||0).toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₽";
 }
 
 function dateKey(y,m,d){
-  return y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
-}
-
-function render(){
-  document.getElementById("monthTitle").textContent =
-    months[current.getMonth()] + " " + current.getFullYear();
-
-  const calendar = document.getElementById("calendar");
-  calendar.innerHTML = "";
-
-  ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach(x=>{
-    const el = document.createElement("div");
-    el.className = "weekday";
-    el.textContent = x;
-    calendar.appendChild(el);
-  });
-
-  const year = current.getFullYear();
-  const month = current.getMonth();
-  const first = new Date(year,month,1).getDay();
-  const offset = (first+6)%7;
-  const count = new Date(year,month+1,0).getDate();
-
-  for(let i=0;i<offset;i++){
-    const el = document.createElement("div");
-    el.className = "day empty";
-    calendar.appendChild(el);
-  }
-
-  for(let d=1;d<=count;d++){
-    const key = dateKey(year,month,d);
-    const shift = data.shifts[key];
-    const payment = data.payments.some(p=>p.date===key);
-
-    const el = document.createElement("div");
-    el.className = "day";
-    if(shift) el.classList.add("work");
-    if(payment) el.classList.add("payment");
-
-    if(key===dateKey(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())){
-      el.classList.add("today");
-    }
-
-    el.innerHTML =
-      '<div class="num">'+d+'</div>'+
-      (shift ? '<div class="money">'+money(shift.earning)+'</div><div class="hours">'+shift.hours+' ч</div>' : '');
-
-    el.onclick = ()=>openShift(key);
-    calendar.appendChild(el);
-  }
-
-  updateStats();
-  renderPayments();
-  updateChartYears();
-  drawChart();
-}
-
-function changeMonth(n){
-  current.setMonth(current.getMonth()+n);
-  render();
-}
-
-function openShift(key){
-  selectedDate = key;
-  document.getElementById("modalDate").textContent = key;
-  const shift = data.shifts[key] || {earning:"",hours:""};
-  document.getElementById("earning").value = shift.earning;
-  document.getElementById("hours").value = shift.hours;
-  document.getElementById("shiftModal").style.display = "flex";
-}
-
-function closeModal(){
-  document.getElementById("shiftModal").style.display = "none";
-}
-
-function saveShift(){
-  const earning = Number(document.getElementById("earning").value);
-  const hours = Number(document.getElementById("hours").value);
-
-  if(earning<0 || hours<0 || !Number.isFinite(earning) || !Number.isFinite(hours)){
-    alert("Проверь введённые значения");
-    return;
-  }
-
-  if(!earning && !hours){
-    delete data.shifts[selectedDate];
-  }else{
-    data.shifts[selectedDate] = {earning,hours};
-  }
-
-  saveData();
-  closeModal();
-  render();
-}
-
-function deleteShift(){
-  delete data.shifts[selectedDate];
-  saveData();
-  closeModal();
-  render();
-}
-
-function totals(filter){
-  let earning=0,hours=0,shifts=0,paid=0;
-
-  Object.entries(data.shifts).forEach(([date,s])=>{
-    if(filter(date)){
-      earning += Number(s.earning)||0;
-      hours += Number(s.hours)||0;
-      shifts++;
-    }
-  });
-
-  data.payments.forEach(p=>{
-    if(filter(p.date)) paid += Number(p.amount)||0;
-  });
-
-  return {earning,hours,shifts,paid};
-}
-
-function updateStats(){
-  const y=current.getFullYear();
-  const m=String(current.getMonth()+1).padStart(2,"0");
-
-  const month=totals(date=>date.startsWith(y+"-"+m));
-  const year=totals(date=>date.startsWith(y+"-"));
-
-  document.getElementById("monthEarn").textContent=money(month.earning);
-  document.getElementById("monthHours").textContent=month.hours;
-  document.getElementById("monthShifts").textContent=month.shifts;
-  document.getElementById("monthPaid").textContent=money(month.paid);
-
-  document.getElementById("yearEarn").textContent=money(year.earning);
-  document.getElementById("yearHours").textContent=year.hours;
-  document.getElementById("yearShifts").textContent=year.shifts;
-  document.getElementById("yearPaid").textContent=money(year.paid);
-}
-
-function openPayment(){
-  document.getElementById("payDate").value =
-    dateKey(current.getFullYear(),current.getMonth(),new Date().getDate());
-  document.getElementById("payAmount").value="";
-  document.getElementById("payNote").value="";
-  document.getElementById("paymentModal").style.display="flex";
-}
-
-function closePayment(){
-  document.getElementById("paymentModal").style.display="none";
-}
-
-function savePayment(){
-  const date=document.getElementById("payDate").value;
-  const amount=Number(document.getElementById("payAmount").value);
-
-  if(!date || !amount || amount<0){
-    alert("Укажи дату и сумму выплаты");
-    return;
-  }
-
-  data.payments.push({
-    date,
-    amount,
-    type:document.getElementById("payType").value,
-    note:document.getElementById("payNote").value
-  });
-
-  saveData();
-  closePayment();
-  render();
-}
-
-function renderPayments(){
-  const el=document.getElementById("payments");
-  const list=data.payments
-    .map((p,i)=>({...p,index:i}))
-    .filter(p=>p.date.startsWith(current.getFullYear()+"-"+String(current.getMonth()+1).padStart(2,"0")))
-    .sort((a,b)=>b.date.localeCompare(a.date));
-
-  if(!list.length){
-    el.innerHTML='<p class="muted">В этом месяце выплат пока нет.</p>';
-    return;
-  }
-
-  el.innerHTML=list.map(p=>
-    '<div class="row" style="margin-bottom:10px">'+
-    '<div><strong>'+escapeHtml(p.type)+'</strong><div class="small">'+escapeHtml(p.date)+' '+escapeHtml(p.note||"")+'</div></div>'+
-    '<strong>'+money(p.amount)+'</strong>'+
-    '<button class="danger" style="flex:0;padding:8px" onclick="deletePayment('+p.index+')">×</button>'+
-    '</div>'
-  ).join("");
-}
-
-function deletePayment(i){
-  if(!confirm("Удалить эту выплату?")) return;
-  data.payments.splice(i,1);
-  saveData();
-  render();
-}
-
-function updateChartYears(){
-  const select=document.getElementById("chartYear");
-  const years=new Set([String(current.getFullYear())]);
-
-  Object.keys(data.shifts).forEach(d=>years.add(d.slice(0,4)));
-
-  const old=select.value;
-  select.innerHTML=[...years].sort().reverse().map(y=>
-    '<option value="'+y+'">'+y+'</option>'
-  ).join("");
-
-  if(years.has(old)) select.value=old;
-  else select.value=String(current.getFullYear());
-}
-
-function drawChart(){
-  const canvas=document.getElementById("chart");
-  const ctx=canvas.getContext("2d");
-  const year=Number(document.getElementById("chartYear").value || current.getFullYear());
-
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-
-  const values=Array(12).fill(0);
-
-  Object.entries(data.shifts).forEach(([date,s])=>{
-    if(Number(date.slice(0,4))===year){
-      values[Number(date.slice(5,7))-1]+=Number(s.earning)||0;
-    }
-  });
-
-  const max=Math.max(...values,1);
-  const left=48,right=12,top=18,bottom=35;
-  const chartH=canvas.height-top-bottom;
-  const chartW=canvas.width-left-right;
-  const barW=chartW/12*0.58;
-
-  ctx.font="12px sans-serif";
-  ctx.textAlign="center";
-
-  for(let i=0;i<5;i++){
-    const y=top+chartH*i/4;
-    ctx.strokeStyle="#393b43";
-    ctx.beginPath();
-    ctx.moveTo(left,y);
-    ctx.lineTo(canvas.width-right,y);
-    ctx.stroke();
-
-    ctx.fillStyle="#a5a6ae";
-    ctx.textAlign="right";
-    ctx.fillText(Math.round(max*(1-i/4)/1000)+"к",left-7,y+4);
-  }
-
-  values.forEach((v,i)=>{
-    const x=left+(i+0.5)*chartW/12-barW/2;
-    const h=v/max*chartH;
-    ctx.fillStyle="#6688f0";
-    ctx.fillRect(x,top+chartH-h,barW,h);
-
-    ctx.fillStyle="#c6c7ce";
-    ctx.textAlign="center";
-    ctx.fillText(["Я","Ф","М","А","М","И","И","А","С","О","Н","Д"][i],
-      left+(i+0.5)*chartW/12,canvas.height-12);
-  });
-}
-
-function exportData(){
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-  a.href=url;
-  a.download="moi-smeny-backup.json";
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function importData(event){
-  const file=event.target.files[0];
-  if(!file) return;
-
-  const reader=new FileReader();
-
-  reader.onload=()=>{
-    try{
-      const imported=JSON.parse(reader.result);
-
-      if(!imported.shifts || !Array.isArray(imported.payments)){
-        throw new Error("Неверный формат");
-      }
-
-      if(!confirm("Заменить текущие данные данными из резервной копии?")) return;
-
-      data=imported;
-      saveData();
-      render();
-      alert("Данные восстановлены!");
-    }catch(e){
-      alert("Не удалось прочитать резервную копию.");
-    }
-
-    event.target.value="";
-  };
-
-  reader.readAsText(file);
+ return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
 }
 
 function escapeHtml(value){
-  return String(value).replace(/[&<>"']/g,char=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[char]);
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+// Расчёт вахтового цикла по календарным дням.
+// Используем UTC, чтобы смена суток из-за часового пояса
+// не сдвигала начало и конец вахты.
+function dayNumber(date){
+ const parts=date.split("-").map(Number);
+ return Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);
+}
+
+function getScheduleStatus(date){
+ const s=data.schedule;
+ if(!s || !s.start || !s.workDays || !s.restDays)return null;
+
+ const cycle=s.workDays+s.restDays;
+ const diff=dayNumber(date)-dayNumber(s.start);
+ const position=((diff%cycle)+cycle)%cycle;
+
+ return position<s.workDays ? "work" : "rest";
+}
+
+function getNextWorkDate(){
+ const s=data.schedule;
+ if(!s || !s.start)return "";
+
+ const cycle=s.workDays+s.restDays;
+ const today=new Date();
+ const todayKey=dateKey(today.getFullYear(),today.getMonth(),today.getDate());
+ const todayNumber=dayNumber(todayKey);
+ const startNumber=dayNumber(s.start);
+ const diff=todayNumber-startNumber;
+
+ if(diff<0)return s.start;
+
+ const position=diff%cycle;
+ if(position<s.workDays)return "Идёт рабочая вахта";
+
+ const daysUntil=cycle-position;
+ const next=new Date((todayNumber+daysUntil)*86400000);
+
+ return "Следующая вахта начнётся: "+
+  dateKey(next.getUTCFullYear(),next.getUTCMonth(),next.getUTCDate());
+}
+
+function render(){
+ document.getElementById("monthTitle").textContent=months[current.getMonth()]+" "+current.getFullYear();
+
+ const calendar=document.getElementById("calendar");
+ calendar.innerHTML="";
+
+ ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach(x=>{
+  const el=document.createElement("div");
+  el.className="weekday";
+  el.textContent=x;
+  calendar.appendChild(el);
+ });
+
+ const y=current.getFullYear(),m=current.getMonth();
+ const offset=(new Date(y,m,1).getDay()+6)%7;
+ const count=new Date(y,m+1,0).getDate();
+ const today=dateKey(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());
+
+ for(let i=0;i<offset;i++){
+  const el=document.createElement("div");
+  el.className="day empty";
+  calendar.appendChild(el);
+ }
+
+ for(let d=1;d<=count;d++){
+  const key=dateKey(y,m,d);
+  const shift=data.shifts[key];
+  const payment=data.payments.some(p=>p.date===key);
+  const status=getScheduleStatus(key);
+
+  const el=document.createElement("div");
+  el.className="day";
+
+  if(status==="work")el.classList.add("scheduled-work");
+  if(status==="rest")el.classList.add("scheduled-rest");
+  if(shift)el.classList.add("work");
+  if(payment)el.classList.add("payment");
+  if(key===today)el.classList.add("today");
+
+  let label="";
+  if(shift){
+   label='<div class="money">'+money(shift.earning)+'</div><div class="process">'+escapeHtml(shift.process)+'</div>';
+  }else if(status==="work"){
+   label='<div class="schedule-label">Вахта</div>';
+  }else if(status==="rest"){
+   label='<div class="schedule-label">Отдых</div>';
+  }
+
+  el.innerHTML='<div class="num">'+d+'</div>'+label;
+  el.onclick=()=>openShift(key);
+  calendar.appendChild(el);
+ }
+
+ updateStats();
+ renderPayments();
+ renderProcessStats();
+ updateChartYears();
+ drawChart();
+ renderSettings();
+ renderSchedule();
+}
+
+function changeMonth(n){
+ current.setMonth(current.getMonth()+n);
+ render();
+}
+
+function openShift(key){
+ selectedDate=key;
+ document.getElementById("modalDate").textContent=key;
+
+ const s=data.shifts[key];
+ populateProcesses();
+
+ document.getElementById("process").value=s?.process||"Комплектовщик";
+ document.getElementById("hours").value=s?.hours??"";
+ document.getElementById("shiftNote").value=s?.note||"";
+
+ if(s){
+  document.getElementById("calcMode").value=s.mode||"norm";
+  document.getElementById("dailyRate").value=s.dailyRate??data.settings.dailyRate;
+  document.getElementById("plan").value=s.plan??100;
+  document.getElementById("actual").value=s.actual??100;
+  document.getElementById("fixedAmount").value=s.fixedAmount??"";
+  document.getElementById("manualAmount").value=s.manualAmount??"";
+ }else{
+  document.getElementById("calcMode").value="norm";
+  document.getElementById("dailyRate").value=data.settings.dailyRate;
+  document.getElementById("plan").value=100;
+  document.getElementById("actual").value="";
+  document.getElementById("fixedAmount").value="";
+  document.getElementById("manualAmount").value="";
+ }
+
+ processChanged();
+ document.getElementById("shiftModal").style.display="flex";
+}
+
+function closeModal(){
+ document.getElementById("shiftModal").style.display="none";
+}
+
+function populateProcesses(){
+ const select=document.getElementById("process");
+ select.innerHTML=data.processes.map(p=>
+  '<option value="'+escapeHtml(p)+'">'+escapeHtml(p)+'</option>'
+ ).join("");
+}
+
+function processChanged(){
+ const process=document.getElementById("process").value;
+ const isPicker=process==="Комплектовщик";
+
+ document.getElementById("pickerFields").classList.toggle("hidden",!isPicker);
+ document.getElementById("fixedFields").classList.toggle("hidden",isPicker);
+ document.getElementById("manualFields").classList.toggle("hidden",true);
+
+ calculate();
+}
+
+function calculate(){
+ const process=document.getElementById("process").value;
+ const isPicker=process==="Комплектовщик";
+ let amount=0,detail="";
+
+ if(isPicker){
+  const mode=document.getElementById("calcMode").value;
+  document.getElementById("normFields").classList.toggle("hidden",mode!=="norm");
+  document.getElementById("manualFields").classList.toggle("hidden",mode!=="manual");
+
+  if(mode==="manual"){
+   amount=Number(document.getElementById("manualAmount").value)||0;
+   detail="Ручной ввод заработка";
+  }else{
+   const rate=Number(document.getElementById("dailyRate").value)||0;
+   const plan=Number(document.getElementById("plan").value)||0;
+   const actual=Number(document.getElementById("actual").value)||0;
+
+   if(plan>0){
+    const percent=actual/plan*100;
+    amount=rate*actual/plan;
+    detail="Выполнение плана: "+percent.toFixed(1)+"%";
+   }else{
+    detail="Укажи план больше нуля";
+   }
+  }
+ }else{
+  amount=Number(document.getElementById("fixedAmount").value)||0;
+  detail="Фиксированная оплата за смену";
+ }
+
+ document.getElementById("resultAmount").textContent=money(amount);
+ document.getElementById("resultDetail").textContent=detail;
+ return amount;
+}
+
+function saveShift(){
+ const process=document.getElementById("process").value;
+ const isPicker=process==="Комплектовщик";
+ const mode=isPicker?document.getElementById("calcMode").value:"fixed";
+ const hours=Number(document.getElementById("hours").value)||0;
+ const earning=calculate();
+
+ if(earning<0||hours<0){
+  alert("Проверь введённые значения");
+  return;
+ }
+
+ const shift={
+  process,
+  mode,
+  earning,
+  hours,
+  note:document.getElementById("shiftNote").value
+ };
+
+ if(isPicker&&mode==="norm"){
+  shift.dailyRate=Number(document.getElementById("dailyRate").value)||0;
+  shift.plan=Number(document.getElementById("plan").value)||0;
+  shift.actual=Number(document.getElementById("actual").value)||0;
+
+  if(shift.plan<=0){
+   alert("План должен быть больше нуля");
+   return;
+  }
+ }
+
+ if(isPicker&&mode==="manual"){
+  shift.manualAmount=Number(document.getElementById("manualAmount").value)||0;
+ }
+
+ if(!isPicker){
+  shift.fixedAmount=Number(document.getElementById("fixedAmount").value)||0;
+ }
+
+ if(!earning&&!hours&&!shift.note){
+  delete data.shifts[selectedDate];
+ }else{
+  data.shifts[selectedDate]=shift;
+ }
+
+ saveData();
+ closeModal();
+ render();
+}
+
+function deleteShift(){
+ delete data.shifts[selectedDate];
+ saveData();
+ closeModal();
+ render();
+}
+
+function totals(filter){
+ let earning=0,hours=0,shifts=0,paid=0;
+
+ Object.entries(data.shifts).forEach(([date,s])=>{
+  if(filter(date)){
+   earning+=Number(s.earning)||0;
+   hours+=Number(s.hours)||0;
+   shifts++;
+  }
+ });
+
+ data.payments.forEach(p=>{
+  if(filter(p.date))paid+=Number(p.amount)||0;
+ });
+
+ return {earning,hours,shifts,paid,debt:earning-paid};
+}
+
+function setText(id,value){
+ document.getElementById(id).textContent=value;
+}
+
+function updateStats(){
+ const y=current.getFullYear();
+ const m=String(current.getMonth()+1).padStart(2,"0");
+
+ const month=totals(d=>d.startsWith(y+"-"+m));
+ const year=totals(d=>d.startsWith(y+"-"));
+
+ setText("monthEarn",money(month.earning));
+ setText("monthPaid",money(month.paid));
+ setText("monthDebt",money(month.debt));
+ setText("monthHours",month.hours);
+ setText("monthShifts",month.shifts);
+ setText("monthAverage",money(month.shifts?month.earning/month.shifts:0));
+
+ setText("yearEarn",money(year.earning));
+ setText("yearPaid",money(year.paid));
+ setText("yearDebt",money(year.debt));
+ setText("yearHours",year.hours);
+ setText("yearShifts",year.shifts);
+ setText("yearAverage",money(year.shifts?year.earning/year.shifts:0));
+}
+
+function renderProcessStats(){
+ const prefix=current.getFullYear()+"-"+String(current.getMonth()+1).padStart(2,"0");
+ const sums={};
+
+ Object.entries(data.shifts).forEach(([date,s])=>{
+  if(date.startsWith(prefix)){
+   const name=s.process||"Другой";
+   sums[name]=(sums[name]||0)+(Number(s.earning)||0);
+  }
+ });
+
+ const el=document.getElementById("processStats");
+ const names=Object.keys(sums);
+
+ if(!names.length){
+  el.textContent="В этом месяце смен пока нет.";
+  return;
+ }
+
+ el.innerHTML=names.map(name=>
+  '<div class="row" style="margin:10px 0"><span>'+escapeHtml(name)+'</span><strong>'+money(sums[name])+'</strong></div>'
+ ).join("");
+}
+
+function openPayment(){
+ const now=new Date();
+ document.getElementById("payDate").value=dateKey(now.getFullYear(),now.getMonth(),now.getDate());
+ document.getElementById("payAmount").value="";
+ document.getElementById("payNote").value="";
+ document.getElementById("paymentModal").style.display="flex";
+}
+
+function closePayment(){
+ document.getElementById("paymentModal").style.display="none";
+}
+
+function savePayment(){
+ const date=document.getElementById("payDate").value;
+ const amount=Number(document.getElementById("payAmount").value);
+
+ if(!date||!amount||amount<=0){
+  alert("Укажи дату и положительную сумму выплаты");
+  return;
+ }
+
+ data.payments.push({
+  date,
+  amount,
+  type:document.getElementById("payType").value,
+  note:document.getElementById("payNote").value
+ });
+
+ saveData();
+ closePayment();
+ render();
+}
+
+function renderPayments(){
+ const prefix=current.getFullYear()+"-"+String(current.getMonth()+1).padStart(2,"0");
+ const list=data.payments.map((p,i)=>({...p,index:i}))
+  .filter(p=>p.date.startsWith(prefix))
+  .sort((a,b)=>b.date.localeCompare(a.date));
+
+ const el=document.getElementById("payments");
+
+ if(!list.length){
+  el.innerHTML='<p class="muted">В этом месяце выплат пока нет.</p>';
+  return;
+ }
+
+ el.innerHTML=list.map(p=>
+  '<div class="row" style="margin-bottom:10px">'+
+  '<div><strong>'+escapeHtml(p.type)+'</strong><div class="small">'+escapeHtml(p.date)+' '+escapeHtml(p.note||"")+'</div></div>'+
+  '<strong>'+money(p.amount)+'</strong>'+
+  '<button class="danger" style="flex:0;padding:8px" onclick="deletePayment('+p.index+')">×</button>'+
+  '</div>'
+ ).join("");
+}
+
+function deletePayment(i){
+ if(!confirm("Удалить эту выплату?"))return;
+ data.payments.splice(i,1);
+ saveData();
+ render();
+}
+
+function updateChartYears(){
+ const select=document.getElementById("chartYear");
+ const years=new Set([String(current.getFullYear())]);
+
+ Object.keys(data.shifts).forEach(d=>years.add(d.slice(0,4)));
+ const old=select.value;
+
+ select.innerHTML=[...years].sort().reverse().map(y=>
+  '<option value="'+y+'">'+y+'</option>'
+ ).join("");
+
+ if(years.has(old))select.value=old;
+ else select.value=String(current.getFullYear());
+}
+
+function drawChart(){
+ const canvas=document.getElementById("chart");
+ const ctx=canvas.getContext("2d");
+ const year=Number(document.getElementById("chartYear").value||current.getFullYear());
+
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ const values=Array(12).fill(0);
+
+ Object.entries(data.shifts).forEach(([date,s])=>{
+  if(Number(date.slice(0,4))===year){
+   values[Number(date.slice(5,7))-1]+=Number(s.earning)||0;
+  }
+ });
+
+ const max=Math.max(...values,1);
+ const left=48,right=12,top=18,bottom=35;
+ const chartH=canvas.height-top-bottom;
+ const chartW=canvas.width-left-right;
+ const barW=chartW/12*.58;
+
+ ctx.font="12px sans-serif";
+ for(let i=0;i<5;i++){
+  const y=top+chartH*i/4;
+  ctx.strokeStyle="#393b43";
+  ctx.beginPath();
+  ctx.moveTo(left,y);
+  ctx.lineTo(canvas.width-right,y);
+  ctx.stroke();
+  ctx.fillStyle="#a5a6ae";
+  ctx.textAlign="right";
+  ctx.fillText(Math.round(max*(1-i/4)/1000)+"к",left-7,y+4);
+ }
+
+ values.forEach((v,i)=>{
+  const x=left+(i+.5)*chartW/12-barW/2;
+  const h=v/max*chartH;
+  ctx.fillStyle="#6688f0";
+  ctx.fillRect(x,top+chartH-h,barW,h);
+  ctx.fillStyle="#c6c7ce";
+  ctx.textAlign="center";
+  ctx.fillText(["Я","Ф","М","А","М","И","И","А","С","О","Н","Д"][i],
+   left+(i+.5)*chartW/12,canvas.height-12);
+ });
+}
+
+function renderSchedule(){
+ const s=data.schedule;
+ document.getElementById("workDays").value=s.workDays;
+ document.getElementById("restDays").value=s.restDays;
+ document.getElementById("scheduleStart").value=s.start;
+
+ setText("scheduleWork",s.workDays+" дней");
+ setText("scheduleRest",s.restDays+" дней");
+ setText("scheduleNext",getNextWorkDate());
+}
+
+function saveSchedule(){
+ const work=Number(document.getElementById("workDays").value);
+ const rest=Number(document.getElementById("restDays").value);
+ const start=document.getElementById("scheduleStart").value;
+
+ if(!Number.isInteger(work)||work<1||work>365||
+    !Number.isInteger(rest)||rest<1||rest>365||!start){
+  alert("Проверь количество рабочих и выходных дней и дату начала.");
+  return;
+ }
+
+ data.schedule={workDays:work,restDays:rest,start};
+ saveData();
+ render();
+ alert("График вахты сохранён!");
+}
+
+function renderSettings(){
+ document.getElementById("defaultRate").value=data.settings.dailyRate;
+ document.getElementById("processList").innerHTML=
+  "Процессы: "+data.processes.map(escapeHtml).join(", ");
+}
+
+function saveSettings(){
+ const rate=Number(document.getElementById("defaultRate").value);
+ if(rate<0){
+  alert("Ставка не может быть отрицательной");
+  return;
+ }
+ data.settings.dailyRate=rate;
+ saveData();
+ alert("Настройки сохранены");
+ render();
+}
+
+function addProcess(){
+ const input=document.getElementById("newProcess");
+ const name=input.value.trim();
+
+ if(!name)return;
+ if(data.processes.includes(name)){
+  alert("Такой процесс уже есть");
+  return;
+ }
+
+ data.processes.push(name);
+ input.value="";
+ saveData();
+ renderSettings();
+ alert("Процесс добавлен. Для него будет доступна фиксированная оплата.");
+}
+
+function exportData(){
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="moi-smeny-backup.json";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function importData(event){
+ const file=event.target.files[0];
+ if(!file)return;
+
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const imported=JSON.parse(reader.result);
+
+   if(!imported.shifts||!Array.isArray(imported.payments)){
+    throw new Error("Invalid backup");
+   }
+
+   if(!confirm("Заменить текущие данные резервной копией?"))return;
+
+   data=imported;
+   if(!data.processes)data.processes=["Комплектовщик","Грузчик"];
+   if(!data.settings)data.settings={dailyRate:6386};
+   if(!data.schedule)data.schedule={workDays:33,restDays:10,start:"2026-12-19"};
+
+   saveData();
+   render();
+   alert("Данные восстановлены!");
+  }catch(e){
+   alert("Не удалось прочитать резервную копию.");
+  }finally{
+   event.target.value="";
+  }
+ };
+ reader.readAsText(file);
 }
 
 render();
