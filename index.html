@@ -1,0 +1,229 @@
+
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Мои смены</title>
+<style>
+:root{color-scheme:dark;--panel:#151f30;--panel2:#1d2a3e;--text:#f4f7fb;--muted:#9baac0;--green:#43d49a;--line:#29374c;--blue:#8eb8ff;--red:#ff8f91}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#101a2b,#0b1220 260px);color:var(--text);font:16px -apple-system,sans-serif;padding:env(safe-area-inset-top) 16px 30px}
+main{max-width:560px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;padding:22px 2px 18px}
+.eyebrow{font-size:12px;color:var(--muted)}
+.brand{font-size:27px;font-weight:800;margin-top:3px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;margin:14px 0}
+.monthnav,.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.monthnav button,.secondary,.tab{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 14px}
+.monthlabel{font-weight:700;font-size:18px;text-transform:capitalize;margin:12px 0}
+.week,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.week div{text-align:center;color:var(--muted);font-size:11px;padding:5px}
+.day{min-height:54px;border:1px solid transparent;border-radius:12px;background:#1a2638;color:var(--text);padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px}
+.day.empty{background:transparent}
+.day.work{background:#123b35;border-color:#246b59}
+.day.selected{outline:2px solid var(--blue)}
+.day .dot{font-size:10px;color:var(--green)}
+.day .amt{font-size:9px;color:#c5d5e9}
+.hint,.muted{color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--panel2);border-radius:15px;padding:13px}
+.stat small{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}
+.stat strong{font-size:22px}
+.green{color:var(--green)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row small{display:block;color:var(--muted);margin-top:3px}
+.amount{font-weight:700;white-space:nowrap}
+.tabs{display:flex;gap:8px}
+.tab.active{background:#24415d;color:white}
+.overlay{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;padding:12px;z-index:5}
+.overlay.show{display:flex}
+.sheet{background:#121d2d;border:1px solid var(--line);border-radius:22px;padding:20px;width:min(100%,560px);max-height:90vh;overflow:auto}
+.sheet h2{margin:0 0 4px;font-size:20px}
+.field{margin:14px 0}
+.field label{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}
+.field input,.field select{width:100%;background:#0b1422;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:13px;font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:8px;margin-top:12px}
+.primary{background:var(--green);color:#08241b;border:0;border-radius:13px;padding:13px;font-weight:800;font-size:15px;flex:1}
+.danger{color:var(--red)}
+.emptymsg{color:var(--muted);font-size:13px;padding:12px 0}
+.close{float:right}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div><div class="eyebrow">ЛИЧНЫЙ УЧЁТ</div><div class="brand">Мои смены</div></div>
+<div class="muted">₽ RUB</div>
+</header>
+
+<section class="card">
+<div class="sectionhead"><h3>Календарь</h3><div class="monthnav">
+<button id="prev">‹</button><button id="next">›</button>
+</div></div>
+<div class="monthlabel" id="monthLabel"></div>
+<div class="week"><div>ПН</div><div>ВТ</div><div>СР</div><div>ЧТ</div><div>ПТ</div><div>СБ</div><div>ВС</div></div>
+<div class="days" id="days"></div>
+<p class="hint">Нажми на дату, чтобы добавить или изменить смену. Зелёный цвет — рабочий день.</p>
+</section>
+
+<section class="card">
+<div class="sectionhead"><h3>Итоги</h3>
+<div class="tabs"><button class="tab active" id="monthTab">Месяц</button><button class="tab" id="yearTab">Год</button></div>
+</div>
+<div class="stats">
+<div class="stat"><small>Отработано смен</small><strong id="shifts">0</strong></div>
+<div class="stat"><small>Всего часов</small><strong id="hours">0</strong></div>
+<div class="stat"><small>Начислено</small><strong class="green" id="earned">0 ₽</strong></div>
+<div class="stat"><small>Получено выплат</small><strong id="paid">0 ₽</strong></div>
+</div>
+<div class="row"><b>Остаток к получению</b><strong class="green" id="balance">0 ₽</strong></div>
+</section>
+
+<section class="card">
+<div class="sectionhead"><h3>Авансы и выплаты</h3><button class="secondary" id="addPay">＋ Добавить</button></div>
+<div id="payments"></div>
+</section>
+</main>
+
+<div class="overlay" id="shiftModal"><div class="sheet">
+<button class="secondary close" id="closeShift">✕</button>
+<h2>Учёт дня</h2><div class="muted" id="shiftDate"></div>
+<div class="field"><label>Статус дня</label><select id="shiftStatus"><option value="work">Рабочая смена</option><option value="off">Выходной</option></select></div>
+<div class="two">
+<div class="field"><label>Заработок, ₽</label><input id="shiftMoney" type="number" min="0" placeholder="4000"></div>
+<div class="field"><label>Часы</label><input id="shiftHours" type="number" min="0" step="0.5" placeholder="12"></div>
+</div>
+<div class="actions"><button class="primary" id="saveShift">Сохранить</button><button class="secondary danger" id="deleteShift">Удалить</button></div>
+</div></div>
+
+<div class="overlay" id="payModal"><div class="sheet">
+<button class="secondary close" id="closePay">✕</button>
+<h2>Добавить выплату</h2>
+<div class="field"><label>Дата</label><input id="payDate" type="date"></div>
+<div class="field"><label>Тип операции</label><select id="payType"><option value="payment">Выплата зарплаты</option><option value="advance">Аванс</option></select></div>
+<div class="field"><label>Сумма, ₽</label><input id="payAmount" type="number" min="1" placeholder="10000"></div>
+<div class="field"><label>Комментарий</label><input id="payNote" type="text" placeholder="Например, аванс"></div>
+<button class="primary" id="savePay" style="width:100%">Сохранить</button>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n||0).toLocaleString('ru-RU')+' ₽';
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=new Date();
+let view=new Date(today.getFullYear(),today.getMonth(),1),selected='',summaryMode='month';
+let data={shifts:{},payments:[]};
+
+try{
+ const saved=JSON.parse(localStorage.getItem('my-shifts-v1')||'null');
+ if(saved&&saved.shifts&&Array.isArray(saved.payments))data=saved;
+}catch(e){}
+
+function persist(){
+ try{localStorage.setItem('my-shifts-v1',JSON.stringify(data))}
+ catch(e){alert('Не удалось сохранить данные. Проверь настройки браузера.')}
+}
+
+function renderCalendar(){
+ $('monthLabel').textContent=view.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+ const first=new Date(view.getFullYear(),view.getMonth(),1);
+ const offset=(first.getDay()+6)%7;
+ const total=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+ let out='';
+ for(let i=0;i<offset;i++)out+='<div class="day empty"></div>';
+ for(let n=1;n<=total;n++){
+  const k=key(new Date(view.getFullYear(),view.getMonth(),n));
+  const s=data.shifts[k];
+  out+=`<button class="day ${s&&s.status==='work'?'work':''} ${k===selected?'selected':''}" data-date="${k}">
+  <span>${n}</span>${s&&s.status==='work'?`<span class="dot">●</span><span class="amt">${s.money?Math.round(s.money/1000*10)/10+'к':''}</span>`:''}</button>`;
+ }
+ $('days').innerHTML=out;
+ document.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>openShift(b.dataset.date));
+}
+
+function getRange(){
+ if(summaryMode==='year')return {start:view.getFullYear()+'-01-01',end:view.getFullYear()+'-12-31'};
+ return {start:key(new Date(view.getFullYear(),view.getMonth(),1)),end:key(new Date(view.getFullYear(),view.getMonth()+1,0))};
+}
+
+function renderSummary(){
+ const {start,end}=getRange();
+ const shifts=Object.entries(data.shifts).filter(([k,s])=>k>=start&&k<=end&&s.status==='work');
+ const earned=shifts.reduce((a,[k,s])=>a+(+s.money||0),0);
+ const hours=shifts.reduce((a,[k,s])=>a+(+s.hours||0),0);
+ const pays=data.payments.filter(p=>p.date>=start&&p.date<=end);
+ const paid=pays.reduce((a,p)=>a+(+p.amount||0),0);
+ $('shifts').textContent=shifts.length;
+ $('hours').textContent=hours.toLocaleString('ru-RU');
+ $('earned').textContent=fmt(earned);
+ $('paid').textContent=fmt(paid);
+ $('balance').textContent=fmt(earned-paid);
+ $('monthTab').classList.toggle('active',summaryMode==='month');
+ $('yearTab').classList.toggle('active',summaryMode==='year');
+}
+
+function escapeHtml(s){
+ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderPayments(){
+ const {start,end}=getRange();
+ const list=data.payments.filter(p=>p.date>=start&&p.date<=end).sort((a,b)=>b.date.localeCompare(a.date));
+ $('payments').innerHTML=list.length?list.map(p=>`
+ <div class="row"><div><b>${p.type==='advance'?'Аванс':'Выплата зарплаты'}</b>
+ <small>${new Date(p.date+'T12:00:00').toLocaleDateString('ru-RU')}${p.note?' · '+escapeHtml(p.note):''}</small></div>
+ <div class="amount">${fmt(p.amount)} <button class="secondary" data-delpay="${p.id}">×</button></div></div>`).join(''):'<div class="emptymsg">Пока нет выплат за этот период.</div>';
+ document.querySelectorAll('[data-delpay]').forEach(b=>b.onclick=()=>{
+  data.payments=data.payments.filter(p=>p.id!==b.dataset.delpay);
+  persist();render();
+ });
+}
+
+function render(){renderCalendar();renderSummary();renderPayments()}
+
+function openShift(k){
+ selected=k;
+ const s=data.shifts[k]||{};
+ $('shiftDate').textContent=new Date(k+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ $('shiftStatus').value=s.status||'work';
+ $('shiftMoney').value=s.money??'';
+ $('shiftHours').value=s.hours??'';
+ $('deleteShift').style.visibility=data.shifts[k]?'visible':'hidden';
+ $('shiftModal').classList.add('show');
+}
+
+$('saveShift').onclick=()=>{
+ const status=$('shiftStatus').value;
+ const money=+$('shiftMoney').value||0;
+ const hours=+$('shiftHours').value||0;
+ if(status==='off'&&!money&&!hours)delete data.shifts[selected];
+ else data.shifts[selected]={status,money,hours};
+ persist();$('shiftModal').classList.remove('show');render();
+};
+$('deleteShift').onclick=()=>{
+ delete data.shifts[selected];persist();$('shiftModal').classList.remove('show');render();
+};
+$('closeShift').onclick=()=>$('shiftModal').classList.remove('show');
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);selected='';render()};
+$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);selected='';render()};
+$('monthTab').onclick=()=>{summaryMode='month';renderSummary();renderPayments()};
+$('yearTab').onclick=()=>{summaryMode='year';renderSummary();renderPayments()};
+$('addPay').onclick=()=>{
+ $('payDate').value=key(today);$('payAmount').value='';$('payNote').value='';
+ $('payType').value='payment';$('payModal').classList.add('show');
+};
+$('closePay').onclick=()=>$('payModal').classList.remove('show');
+$('savePay').onclick=()=>{
+ const date=$('payDate').value,amount=+$('payAmount').value;
+ if(!date||amount<=0){alert('Укажи дату и сумму больше нуля.');return}
+ data.payments.push({id:String(Date.now()),date,amount,type:$('payType').value,note:$('payNote').value.trim()});
+ persist();$('payModal').classList.remove('show');render();
+};
+render();
+</script>
+</body>
+</html>
