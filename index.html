@@ -175,7 +175,7 @@ canvas{width:100%;height:190px}
   <div id="pickerFields">
    <label>Способ расчёта</label>
    <select id="calcMode" onchange="calculate()">
-    <option value="norm">По выполнению плана</option>
+    <option value="norm">По проценту выполнения</option>
     <option value="manual">Ввести заработок вручную</option>
    </select>
 
@@ -183,11 +183,9 @@ canvas{width:100%;height:190px}
     <label>Дневная ставка (₽)</label>
     <input id="dailyRate" type="number" min="0" value="6386" oninput="calculate()">
 
-    <label>План на день (товаров)</label>
-    <input id="plan" type="number" min="0" value="100" oninput="calculate()">
-
-    <label>Фактическая выработка (товаров)</label>
-    <input id="actual" type="number" min="0" value="100" oninput="calculate()">
+    <label>Выполнение плана (%)</label>
+    <input id="percent" type="number" min="0" step="0.1" value="100" placeholder="Например, 85" oninput="calculate()">
+    <p class="small">Можно указать больше 100%, если перевыполнил план.</p>
    </div>
   </div>
 
@@ -289,9 +287,6 @@ function escapeHtml(value){
  })[c]);
 }
 
-// Расчёт вахтового цикла по календарным дням.
-// Используем UTC, чтобы смена суток из-за часового пояса
-// не сдвигала начало и конец вахты.
 function dayNumber(date){
  const parts=date.split("-").map(Number);
  return Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);
@@ -406,25 +401,26 @@ function openShift(key){
  populateProcesses();
 
  document.getElementById("process").value=s?.process||"Комплектовщик";
-
- // Для новой смены автоматически устанавливаем 12 часов.
- // Для уже сохранённой смены оставляем прежнее значение.
  document.getElementById("hours").value=s?.hours??12;
-
  document.getElementById("shiftNote").value=s?.note||"";
 
  if(s){
   document.getElementById("calcMode").value=s.mode||"norm";
   document.getElementById("dailyRate").value=s.dailyRate??data.settings.dailyRate;
-  document.getElementById("plan").value=s.plan??100;
-  document.getElementById("actual").value=s.actual??100;
+
+  // Перенос старых записей: процент рассчитывается из прежних плана и выработки.
+  let savedPercent=s.percent;
+  if(savedPercent===undefined && Number(s.plan)>0){
+   savedPercent=Number(s.actual||0)/Number(s.plan)*100;
+  }
+  document.getElementById("percent").value=savedPercent??100;
+
   document.getElementById("fixedAmount").value=s.fixedAmount??"";
   document.getElementById("manualAmount").value=s.manualAmount??"";
  }else{
   document.getElementById("calcMode").value="norm";
   document.getElementById("dailyRate").value=data.settings.dailyRate;
-  document.getElementById("plan").value=100;
-  document.getElementById("actual").value="";
+  document.getElementById("percent").value=100;
   document.getElementById("fixedAmount").value="";
   document.getElementById("manualAmount").value="";
  }
@@ -470,16 +466,10 @@ function calculate(){
    detail="Ручной ввод заработка";
   }else{
    const rate=Number(document.getElementById("dailyRate").value)||0;
-   const plan=Number(document.getElementById("plan").value)||0;
-   const actual=Number(document.getElementById("actual").value)||0;
+   const percent=Number(document.getElementById("percent").value)||0;
 
-   if(plan>0){
-    const percent=actual/plan*100;
-    amount=rate*actual/plan;
-    detail="Выполнение плана: "+percent.toFixed(1)+"%";
-   }else{
-    detail="Укажи план больше нуля";
-   }
+   amount=rate*percent/100;
+   detail="Выполнение плана: "+percent.toFixed(1)+"%";
   }
  }else{
   amount=Number(document.getElementById("fixedAmount").value)||0;
@@ -513,13 +503,7 @@ function saveShift(){
 
  if(isPicker&&mode==="norm"){
   shift.dailyRate=Number(document.getElementById("dailyRate").value)||0;
-  shift.plan=Number(document.getElementById("plan").value)||0;
-  shift.actual=Number(document.getElementById("actual").value)||0;
-
-  if(shift.plan<=0){
-   alert("План должен быть больше нуля");
-   return;
-  }
+  shift.percent=Number(document.getElementById("percent").value)||0;
  }
 
  if(isPicker&&mode==="manual"){
