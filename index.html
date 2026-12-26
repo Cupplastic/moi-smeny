@@ -38,7 +38,6 @@ label{display:block;color:var(--muted);font-size:13px;margin:12px 0}
 .day.today{border-color:var(--accent)}
 .day.work{background:#263d35}
 .day.rest{background:#292b32}
-.day.off{background:#51402a;border-color:#a77b38}
 .day b{font-size:13px}
 .day small{display:block;font-size:9px;margin-top:5px;color:#b9c0c8;overflow:hidden}
 .day .money{color:var(--green)}
@@ -55,9 +54,6 @@ hr{border:0;border-top:1px solid var(--border);margin:14px 0}
 .item:last-child{border:0}
 a{color:#aaa0ff}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:white;padding:12px 18px;border-radius:12px;display:none;z-index:10;max-width:90%;text-align:center}
-.tour-progress{height:9px;background:#30323a;border-radius:20px;overflow:hidden;margin:13px 0 8px}
-.tour-progress div{height:100%;background:var(--accent);border-radius:20px;transition:width .2s}
-.off-button{background:#a87936}
 @media(min-width:600px){.day{min-height:78px}.day small{font-size:11px}}
 </style>
 </head>
@@ -93,9 +89,8 @@ a{color:#aaa0ff}
    <button class="secondary" id="nextMonth">›</button>
   </div>
   <div class="days" id="calendarGrid"></div>
-  <div class="small" style="margin-top:12px">🟢 Рабочий день · ⚫ Отдых · 🟠 Дополнительный выходной · Нажми на дату, чтобы открыть смену</div>
+  <div class="small" style="margin-top:12px">🟢 Рабочий день · ⚫ Выходной · Нажми на дату, чтобы открыть смену</div>
  </div>
-
  <div class="card" id="shiftEditor">
   <h2 id="editorTitle">Добавить смену</h2>
   <label>Дата<input type="date" id="shiftDate"></label>
@@ -120,34 +115,13 @@ a{color:#aaa0ff}
    <button class="danger hidden" id="deleteShift">Удалить</button>
   </div>
  </div>
-
  <div class="card">
   <h2>График вахты</h2>
-
   <div class="grid">
-   <div class="stat"><span>Работа</span><b id="tourWorkDays">33 дня</b></div>
-   <div class="stat"><span>Отдых</span><b id="tourRestDays">10 дней</b></div>
-   <div class="stat"><span>Осталось рабочих дней</span><b id="tourRemaining">—</b></div>
-   <div class="stat"><span>Окончание вахты</span><b id="tourEnd">—</b></div>
+   <div class="stat"><span>Работа</span><b>33 дня</b></div>
+   <div class="stat"><span>Отдых</span><b>10 дней</b></div>
   </div>
-
-  <div class="tour-progress"><div id="tourProgress" style="width:0%"></div></div>
-  <div class="small" id="tourDescription"></div>
-
-  <hr>
-
-  <div id="offDayControls">
-   <h2>Дополнительный выходной</h2>
-   <p>Выбери рабочий день, который хочешь сделать выходным. Окончание вахты автоматически перенесётся.</p>
-   <label>Дата выходного<input type="date" id="offDate"></label>
-   <div class="actions">
-    <button class="off-button" id="addOffDay">Взять выходной</button>
-    <button class="secondary" id="removeOffDay">Отменить выходной</button>
-   </div>
-   <div class="small" id="offDayMessage"></div>
-  </div>
-
-  <div class="small" style="margin-top:12px">Первый день вахты: <span id="tourStartDate"></span></div>
+  <p>Первый день вахты: 19 декабря 2026 года.</p>
  </div>
 </section>
 
@@ -209,21 +183,6 @@ a{color:#aaa0ff}
   </label>
   <button id="addProcess" style="width:100%">Добавить процесс</button>
  </div>
-
- <div class="card">
-  <h2>Настройки графика</h2>
-  <label>Первый день вахты<input type="date" id="cycleStart"></label>
-  <div class="grid">
-   <div>
-    <label>Рабочих дней<input type="number" id="cycleWork" min="1"></label>
-   </div>
-   <div>
-    <label>Дней отдыха<input type="number" id="cycleRest" min="0"></label>
-   </div>
-  </div>
-  <button id="saveCycle" style="width:100%">Сохранить график</button>
- </div>
-
  <div class="card">
   <h2>Общий доступ</h2>
   <p>Создай секретную ссылку и отправь её девушке. По ней можно только смотреть календарь и статистику.</p>
@@ -234,7 +193,6 @@ a{color:#aaa0ff}
   </div>
   <p class="small">После создания ссылки изменения будут отправляться в облако автоматически при наличии интернета.</p>
  </div>
-
  <div class="card">
   <h2>Резервная копия</h2>
   <div class="actions">
@@ -260,23 +218,7 @@ const WRITE_KEY = "my-shifts-write-token";
 const SHARE_KEY = "my-shifts-share-token";
 
 const $ = id => document.getElementById(id);
-
-function today(){
- const d=new Date();
- return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-}
-
-function addDays(date,n){
- const d=new Date(date+"T12:00:00");
- d.setDate(d.getDate()+n);
- return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-}
-
-function formatDate(date){
- if(!date)return "—";
- return new Date(date+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
-}
-
+const today = () => new Date().toISOString().slice(0,10);
 const money = n => (Number(n)||0).toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₽";
 const uid = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2);
 
@@ -284,7 +226,6 @@ function defaultData(){
  return {
   shifts:[],
   payments:[],
-  offDays:[],
   processes:[
    {id:"picker",name:"Комплектовщик",rate:6386,type:"percent"},
    {id:"loader",name:"Грузчик",rate:6386,type:"fixed"}
@@ -303,7 +244,6 @@ function loadData(){
    ...base,...d,
    shifts:Array.isArray(d.shifts)?d.shifts:[],
    payments:Array.isArray(d.payments)?d.payments:[],
-   offDays:Array.isArray(d.offDays)?d.offDays:[],
    processes:Array.isArray(d.processes)&&d.processes.length?d.processes:base.processes,
    cycle:{...base.cycle,...d.cycle}
   };
@@ -332,9 +272,7 @@ function saveLocal(){
  scheduleSync();
 }
 
-function setSyncStatus(t){
- $("syncStatus").textContent=t;
-}
+function setSyncStatus(t){$("syncStatus").textContent=t;}
 
 async function rpc(name,args){
  const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+name,{
@@ -380,269 +318,85 @@ async function loadShared(){
   if(shared&&shared.data)shared=shared.data;
   if(typeof shared==="string")shared=JSON.parse(shared);
   if(!shared||!Array.isArray(shared.shifts))throw new Error("Пустые данные");
-
-  const base=defaultData();
-  data={
-   ...base,...shared,
-   shifts:Array.isArray(shared.shifts)?shared.shifts:[],
-   payments:Array.isArray(shared.payments)?shared.payments:[],
-   offDays:Array.isArray(shared.offDays)?shared.offDays:[],
-   processes:Array.isArray(shared.processes)&&shared.processes.length?shared.processes:base.processes,
-   cycle:{...base.cycle,...shared.cycle}
-  };
-
+  data=shared;
   renderAll();
   setSyncStatus("Общий календарь");
  }catch(e){
   console.error(e);
   $("calendarGrid").innerHTML="<p>Не удалось загрузить календарь. Проверь ссылку или подключение к интернету.</p>";
   setSyncStatus("Ошибка загрузки");
- }}
+ }
+}
 
 /* ВАХТОВЫЙ ЦИКЛ */
-
-/*
- Дополнительный выходной не является обычным отдыхом.
- Он пропускает один рабочий день и сдвигает весь последующий график.
-*/
 function cycleStatus(date){
- if(data.offDays.includes(date))return "off";
-
  const start=new Date(data.cycle.start+"T12:00:00");
  const current=new Date(date+"T12:00:00");
  const diff=Math.floor((current-start)/86400000);
-
- const earlierOffDays=data.offDays.filter(d=>
-  d>=data.cycle.start && d<date
- ).length;
-
- const adjusted=diff-earlierOffDays;
-
- const work=Number(data.cycle.work)||33;
- const rest=Number(data.cycle.rest)||0;
- const length=work+rest;
-
- if(length<=0)return "rest";
-
- const pos=((adjusted%length)+length)%length;
- return pos<work?"work":"rest";
+ const length=Number(data.cycle.work)+Number(data.cycle.rest);
+ const pos=((diff%length)+length)%length;
+ return pos<Number(data.cycle.work)?"work":"rest";
 }
-
-/*
- Считаем оставшиеся рабочие дни.
- Дополнительные выходные пропускаем.
- Останавливаемся только на обычном плановом отдыхе.
-*/
-function getTourInfo(){
- const workLength=Number(data.cycle.work)||33;
- const now=today();
- const start=data.cycle.start;
-
- if(now<start){
-  let d=start;
-  while(cycleStatus(d)!=="work")d=addDays(d,1);
-
-  let remaining=0;
-  let end=null;
-
-  for(let i=0;i<500;i++){
-   const current=addDays(d,i);
-   const status=cycleStatus(current);
-   if(status==="rest")break;
-   if(status==="work"){
-    remaining++;
-    end=current;
-   }
-  }
-
-  return {before:true,remaining:workLength,worked:0,end};
- }
-
- if(cycleStatus(now)==="rest"){
-  return {finished:true,remaining:0,worked:workLength,end:null};
- }
-
- let remaining=0;
- let end=null;
-
- for(let i=0;i<500;i++){
-  const d=addDays(now,i);
-  const status=cycleStatus(d);
-
-  if(status==="rest")break;
-
-  if(status==="work"){
-   remaining++;
-   end=d;
-  }
- }
-
- const worked=Math.max(0,workLength-remaining);
-
- return {
-  remaining,
-  worked,
-  end
- };
-}
-
-function renderTour(){
- const info=getTourInfo();
- const work=Number(data.cycle.work)||33;
- const rest=Number(data.cycle.rest)||10;
-
- $("tourWorkDays").textContent=work+" дней";
- $("tourRestDays").textContent=rest+" дней";
- $("tourStartDate").textContent=formatDate(data.cycle.start);
-
- if(info.finished){
-  $("tourRemaining").textContent="0";
-  $("tourEnd").textContent="Завершена";
-  $("tourProgress").style.width="100%";
-  $("tourDescription").textContent="Рабочая часть вахты завершена. Сейчас период отдыха.";
- }else{
-  $("tourRemaining").textContent=info.remaining;
-  $("tourEnd").textContent=formatDate(info.end);
-  const progress=Math.min(100,Math.max(0,info.worked/work*100));
-  $("tourProgress").style.width=progress+"%";
-
-  $("tourDescription").textContent=
-   (info.before?"До начала вахты. ":"Вахта продолжается. ")+
-   "Выполнено рабочих дней: "+info.worked+" из "+work+
-   ". Дополнительные выходные переносят дату окончания.";
- }
-
- const offDate=$("offDate").value;
- if(offDate&&data.offDays.includes(offDate)){
-  $("offDayMessage").textContent="На "+formatDate(offDate)+" уже установлен дополнительный выходной.";
- }else{
-  $("offDayMessage").textContent="Дополнительных выходных: "+data.offDays.length;
- }
-}
-
-function addOffDay(){
- const date=$("offDate").value;
- if(!date)return toast("Сначала выбери дату");
-
- if(data.offDays.includes(date)){
-  return toast("На эту дату уже установлен выходной");
- }
-
- if(cycleStatus(date)!=="work"){
-  return toast("Выбрать можно только рабочий день");
- }
-
- data.offDays.push(date);
- data.offDays.sort();
-
- /* Если на эту дату уже была смена — убираем её */
- data.shifts=data.shifts.filter(s=>s.date!==date);
-
- saveLocal();
- toast("Выходной добавлен. Вахта продлена.");
-}
-
-function removeOffDay(){
- const date=$("offDate").value;
- if(!date)return toast("Сначала выбери дату");
-
- const index=data.offDays.indexOf(date);
- if(index<0)return toast("На эту дату нет дополнительного выходного");
-
- data.offDays.splice(index,1);
- saveLocal();
- toast("Выходной отменён. График восстановлен.");
-}
-
-/* КАЛЕНДАРЬ */
 
 function findShift(date){
  return data.shifts.find(s=>s.date===date);
 }
 
+function calcShift(process,percent,actual){
+ if(actual!==""&&actual!==null&&actual!==undefined)return Number(actual)||0;
+ if(!process)return 0;
+ return process.type==="percent"
+  ?Number(process.rate)*Number(percent||0)/100
+  :Number(process.rate);
+}
+
+/* КАЛЕНДАРЬ */
 function renderCalendar(){
  $("monthTitle").textContent=currentMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
  const grid=$("calendarGrid");
  grid.innerHTML="";
-
  ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach(x=>{
   const el=document.createElement("div");
-  el.className="dayname";
-  el.textContent=x;
-  grid.append(el);
+  el.className="dayname";el.textContent=x;grid.append(el);
  });
-
- const year=currentMonth.getFullYear();
- const month=currentMonth.getMonth();
+ const year=currentMonth.getFullYear(),month=currentMonth.getMonth();
  const first=(new Date(year,month,1).getDay()+6)%7;
  const count=new Date(year,month+1,0).getDate();
-
  for(let i=0;i<first;i++){
-  const el=document.createElement("div");
-  el.className="day empty";
-  grid.append(el);
+  const el=document.createElement("div");el.className="day empty";grid.append(el);
  }
-
  for(let d=1;d<=count;d++){
   const date=year+"-"+String(month+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
   const shift=findShift(date);
   const status=cycleStatus(date);
-
   const el=document.createElement("div");
   el.className="day "+status+(date===today()?" today":"");
-
-  const number=document.createElement("b");
-  number.textContent=d;
-  el.append(number);
-
-  const label=document.createElement("small");
-  if(shift)label.textContent=shift.processName||"Смена";
-  else if(status==="off")label.textContent="Выходной";
-  else if(status==="work")label.textContent="Работа";
-  else label.textContent="Отдых";
-  el.append(label);
-
-  if(shift){
-   const amount=document.createElement("small");
-   amount.className="money";
-   amount.textContent=money(shift.actual);
-   el.append(amount);
-  }
-
-  if(!viewer){
-   el.addEventListener("click",()=>openShift(date));
-  }else{
-   el.style.cursor="default";
-  }
-
+  const amount=shift?money(shift.actual):"";
+  el.innerHTML="<b>"+d+"</b><small>"+(shift?(shift.processName||"Смена"):"")+"</small><small class='money'>"+amount+"</small>";
+  if(!viewer)el.addEventListener("click",()=>openShift(date));
+  else el.style.cursor="default";
   grid.append(el);
  }
 }
 
 /* РЕДАКТОР СМЕН */
-
 function fillProcesses(){
  $("shiftProcess").innerHTML="";
  data.processes.forEach(p=>{
   const o=document.createElement("option");
-  o.value=p.id;
-  o.textContent=p.name;
+  o.value=p.id;o.textContent=p.name;
   $("shiftProcess").append(o);
  });
 }
 
 function openShift(date,id){
  if(viewer)return;
-
  selectedDate=date;
  editingId=id||null;
-
  const shift=id?data.shifts.find(s=>s.id===id):findShift(date);
-
  $("shiftDate").value=date;
  $("editorTitle").textContent=shift?"Редактировать смену":"Добавить смену";
  $("deleteShift").classList.toggle("hidden",!shift);
-
  if(shift){
   $("shiftProcess").value=shift.processId;
   $("shiftPercent").value=shift.percent??100;
@@ -656,18 +410,8 @@ function openShift(date,id){
   $("shiftHours").value=12;
   $("shiftNote").value="";
  }
-
  updateCalculation();
  $("shiftEditor").scrollIntoView({behavior:"smooth",block:"start"});
-}
-
-function calcShift(process,percent,actual){
- if(actual!==""&&actual!==null&&actual!==undefined)return Number(actual)||0;
- if(!process)return 0;
-
- return process.type==="percent"
-  ?Number(process.rate)*Number(percent||0)/100
-  :Number(process.rate);
 }
 
 function updateCalculation(){
@@ -681,33 +425,20 @@ function updateCalculation(){
 function saveShift(){
  const date=$("shiftDate").value;
  if(!date)return toast("Выбери дату");
-
- if(data.offDays.includes(date)){
-  return toast("На этот день установлен дополнительный выходной");
- }
-
  const p=data.processes.find(x=>x.id===$("shiftProcess").value);
  if(!p)return toast("Выбери процесс");
-
  const percent=Number($("shiftPercent").value)||0;
  const actual=calcShift(p,percent,$("shiftActual").value);
-
  const obj={
-  id:editingId||uid(),
-  date,
-  processId:p.id,
-  processName:p.name,
-  percent,
-  actual,
+  id:editingId||uid(),date,
+  processId:p.id,processName:p.name,
+  percent,actual,
   hours:Number($("shiftHours").value)||12,
   note:$("shiftNote").value.trim()
  };
-
  const index=data.shifts.findIndex(s=>s.id===obj.id||s.date===date);
-
  if(index>=0)data.shifts[index]=obj;
  else data.shifts.push(obj);
-
  editingId=obj.id;
  saveLocal();
  toast("Смена сохранена");
@@ -716,7 +447,6 @@ function saveShift(){
 function deleteShift(){
  if(!editingId)return;
  if(!confirm("Удалить эту смену?"))return;
-
  data.shifts=data.shifts.filter(s=>s.id!==editingId);
  editingId=null;
  saveLocal();
@@ -725,14 +455,11 @@ function deleteShift(){
 }
 
 /* СТАТИСТИКА */
-
 function inPeriod(date,period){
  const d=new Date(date+"T12:00:00");
  const now=new Date();
-
  if(period==="all")return true;
  if(period==="year")return d.getFullYear()===now.getFullYear();
-
  return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();
 }
 
@@ -740,11 +467,9 @@ function renderStats(){
  const period=$("statsPeriod").value;
  const shifts=data.shifts.filter(s=>inPeriod(s.date,period));
  const payments=data.payments.filter(p=>inPeriod(p.date,period));
-
  const earned=shifts.reduce((a,s)=>a+(Number(s.actual)||0),0);
  const paid=payments.reduce((a,p)=>a+(Number(p.amount)||0),0);
  const hours=shifts.reduce((a,s)=>a+(Number(s.hours)||0),0);
-
  $("stEarned").textContent=money(earned);
  $("stPaid").textContent=money(paid);
  $("stBalance").textContent=money(earned-paid);
@@ -752,15 +477,11 @@ function renderStats(){
  $("stHours").textContent=hours;
  $("stAverage").textContent=money(shifts.length?earned/shifts.length:0);
 
- const box=$("processStats");
- box.innerHTML="";
-
+ const box=$("processStats");box.innerHTML="";
  data.processes.forEach(p=>{
   const sum=shifts.filter(s=>s.processId===p.id).reduce((a,s)=>a+(Number(s.actual)||0),0);
   const count=shifts.filter(s=>s.processId===p.id).length;
-
-  const el=document.createElement("div");
-  el.className="item";
+  const el=document.createElement("div");el.className="item";
   el.innerHTML="<div class='row'><b></b><span></span></div><div class='small'></div>";
   el.querySelector("b").textContent=p.name;
   el.querySelector("span").textContent=money(sum);
@@ -769,76 +490,43 @@ function renderStats(){
  });
 
  const months={};
-
  shifts.forEach(s=>{
   const key=s.date.slice(0,7);
   months[key]=(months[key]||0)+(Number(s.actual)||0);
  });
-
- const monthly=$("monthlyStats");
- monthly.innerHTML="";
-
+ const monthly=$("monthlyStats");monthly.innerHTML="";
  Object.keys(months).sort().reverse().forEach(key=>{
-  const el=document.createElement("div");
-  el.className="item row";
-
+  const el=document.createElement("div");el.className="item row";
   const label=new Date(key+"-15T12:00:00").toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
-  const a=document.createElement("b");
-  a.textContent=label;
-
-  const b=document.createElement("span");
-  b.textContent=money(months[key]);
-
-  el.append(a,b);
-  monthly.append(el);
+  const a=document.createElement("b");a.textContent=label;
+  const b=document.createElement("span");b.textContent=money(months[key]);
+  el.append(a,b);monthly.append(el);
  });
-
  if(!Object.keys(months).length)monthly.textContent="Пока нет смен за этот период.";
 }
 
 /* ВЫПЛАТЫ */
-
 function renderPayments(){
- const box=$("paymentList");
- box.innerHTML="";
-
+ const box=$("paymentList");box.innerHTML="";
  const sorted=[...data.payments].sort((a,b)=>b.date.localeCompare(a.date));
-
- if(!sorted.length){
-  box.textContent="Выплат пока нет.";
-  return;
- }
-
+ if(!sorted.length){box.textContent="Выплат пока нет.";return;}
  sorted.forEach(p=>{
-  const el=document.createElement("div");
-  el.className="item row";
-
+  const el=document.createElement("div");el.className="item row";
   const left=document.createElement("div");
-  const b=document.createElement("b");
-  b.textContent=money(p.amount);
-
-  const small=document.createElement("div");
-  small.className="small";
+  const b=document.createElement("b");b.textContent=money(p.amount);
+  const small=document.createElement("div");small.className="small";
   small.textContent=p.date+(p.note?" · "+p.note:"");
-
-  left.append(b,small);
-  el.append(left);
-
+  left.append(b,small);el.append(left);
   if(!viewer){
-   const btn=document.createElement("button");
-   btn.className="danger secondary";
-   btn.textContent="Удалить";
-
+   const btn=document.createElement("button");btn.className="danger secondary";btn.textContent="Удалить";
    btn.addEventListener("click",()=>{
     if(confirm("Удалить выплату?")){
      data.payments=data.payments.filter(x=>x.id!==p.id);
      saveLocal();
     }
    });
-
    el.append(btn);
   }
-
   box.append(el);
  });
 }
@@ -846,83 +534,43 @@ function renderPayments(){
 function savePayment(){
  const amount=Number($("paymentAmount").value);
  const date=$("paymentDate").value;
-
  if(!date||!amount||amount<=0)return toast("Укажи дату и сумму");
-
- data.payments.push({
-  id:uid(),
-  date,
-  amount,
-  note:$("paymentNote").value.trim()
- });
-
+ data.payments.push({id:uid(),date,amount,note:$("paymentNote").value.trim()});
  $("paymentAmount").value="";
  $("paymentNote").value="";
-
- saveLocal();
- toast("Выплата добавлена");
+ saveLocal();toast("Выплата добавлена");
 }
 
 /* ПРОЦЕССЫ */
-
 function renderProcesses(){
- const box=$("processList");
- box.innerHTML="";
-
+ const box=$("processList");box.innerHTML="";
  data.processes.forEach(p=>{
-  const el=document.createElement("div");
-  el.className="item";
-
-  const title=document.createElement("b");
-  title.textContent=p.name;
-
-  const info=document.createElement("div");
-  info.className="small";
+  const el=document.createElement("div");el.className="item";
+  const title=document.createElement("b");title.textContent=p.name;
+  const info=document.createElement("div");info.className="small";
   info.textContent=money(p.rate)+" · "+(p.type==="percent"?"Процент от ставки":"Фиксированная оплата");
-
   el.append(title,info);
-
   if(!viewer){
-   const actions=document.createElement("div");
-   actions.className="actions";
-
-   const edit=document.createElement("button");
-   edit.className="secondary";
-   edit.textContent="Изменить";
-
+   const actions=document.createElement("div");actions.className="actions";
+   const edit=document.createElement("button");edit.className="secondary";edit.textContent="Изменить";
    edit.addEventListener("click",()=>{
     const name=prompt("Название процесса",p.name);
     if(name===null)return;
-
     const rate=prompt("Ставка за день",p.rate);
     if(rate===null)return;
-
     const type=confirm("ОК — процент от ставки. Отмена — фиксированная оплата.")?"percent":"fixed";
-
-    p.name=name.trim()||p.name;
-    p.rate=Number(rate)||p.rate;
-    p.type=type;
-
+    p.name=name.trim()||p.name;p.rate=Number(rate)||p.rate;p.type=type;
     saveLocal();
    });
-
-   const del=document.createElement("button");
-   del.className="danger";
-   del.textContent="Удалить";
-
+   const del=document.createElement("button");del.className="danger";del.textContent="Удалить";
    del.addEventListener("click",()=>{
     if(data.processes.length<=1)return toast("Нужен хотя бы один процесс");
-
     if(confirm("Удалить процесс? Старые смены сохранятся.")){
-     data.processes=data.processes.filter(x=>x.id!==p.id);
-     saveLocal();
+     data.processes=data.processes.filter(x=>x.id!==p.id);saveLocal();
     }
    });
-
-   actions.append(edit,del);
-   el.append(actions);
+   actions.append(edit,del);el.append(actions);
   }
-
   box.append(el);
  });
 }
@@ -930,46 +578,13 @@ function renderProcesses(){
 function addProcess(){
  const name=$("newProcessName").value.trim();
  const rate=Number($("newProcessRate").value);
-
  if(!name||!rate)return toast("Заполни название и ставку");
-
- data.processes.push({
-  id:uid(),
-  name,
-  rate,
-  type:$("newProcessType").value
- });
-
+ data.processes.push({id:uid(),name,rate,type:$("newProcessType").value});
  $("newProcessName").value="";
- saveLocal();
- toast("Процесс добавлен");
-}
-
-/* НАСТРОЙКИ ГРАФИКА */
-
-function renderCycleSettings(){
- $("cycleStart").value=data.cycle.start;
- $("cycleWork").value=data.cycle.work;
- $("cycleRest").value=data.cycle.rest;
-}
-
-function saveCycle(){
- const start=$("cycleStart").value;
- const work=Number($("cycleWork").value);
- const rest=Number($("cycleRest").value);
-
- if(!start||work<1||rest<0){
-  return toast("Проверь настройки графика");
- }
-
- data.cycle={start,work,rest};
-
- saveLocal();
- toast("График сохранён");
+ saveLocal();toast("Процесс добавлен");
 }
 
 /* ОБЩАЯ ССЫЛКА */
-
 function randomToken(){
  const bytes=new Uint8Array(32);
  crypto.getRandomValues(bytes);
@@ -978,92 +593,60 @@ function randomToken(){
 
 async function createShare(){
  const btn=$("createShare");
- btn.disabled=true;
- btn.textContent="Создаю ссылку…";
-
+ btn.disabled=true;btn.textContent="Создаю ссылку…";
  try{
   const share=randomToken();
   const write=randomToken();
-
   await rpc("create_calendar_share",{
    p_share_token:share,
    p_write_token:write,
    p_data:data
   });
-
   localStorage.setItem(WRITE_KEY,write);
   localStorage.setItem(SHARE_KEY,share);
-
   const url=location.origin+location.pathname+"?share="+share;
-
   $("shareUrl").value=url;
   $("shareResult").classList.remove("hidden");
-
   setSyncStatus("Облако подключено");
   toast("Ссылка создана!");
  }catch(e){
   console.error(e);
   toast("Ошибка создания ссылки: "+(e.message||"проверь Supabase"));
  }finally{
-  btn.disabled=false;
-  btn.textContent="Создать ссылку для просмотра";
+  btn.disabled=false;btn.textContent="Создать ссылку для просмотра";
  }
 }
 
 /* ЭКСПОРТ / ИМПОРТ */
-
 function exportData(){
  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");
- a.href=url;
- a.download="moi-smeny-backup.json";
- a.click();
+ a.href=url;a.download="moi-smeny-backup.json";a.click();
  URL.revokeObjectURL(url);
 }
 
 function importData(file){
  const reader=new FileReader();
-
  reader.onload=()=>{
   try{
    const imported=JSON.parse(reader.result);
-
-   if(!Array.isArray(imported.shifts)||!Array.isArray(imported.payments)){
-    throw new Error("Неверный формат");
-   }
-
+   if(!Array.isArray(imported.shifts)||!Array.isArray(imported.payments))throw new Error("Неверный формат");
    if(!confirm("Заменить текущие данные импортированными?"))return;
-
-   const base=defaultData();
-
-   data={
-    ...base,...imported,
-    offDays:Array.isArray(imported.offDays)?imported.offDays:[],
-    cycle:{...base.cycle,...imported.cycle}
-   };
-
-   saveLocal();
-   renderCycleSettings();
-   toast("Данные импортированы");
-  }catch(e){
-   toast("Не удалось прочитать файл");
-  }
+   data={...defaultData(),...imported};
+   saveLocal();toast("Данные импортированы");
+  }catch(e){toast("Не удалось прочитать файл");}
  };
-
  reader.readAsText(file);
 }
 
 /* ИНТЕРФЕЙС */
-
 function renderAll(){
  fillProcesses();
  renderCalendar();
  renderStats();
  renderPayments();
  renderProcesses();
- renderTour();
- renderCycleSettings();
 }
 
 function switchTab(name){
@@ -1075,90 +658,56 @@ $("tabs").addEventListener("click",e=>{
  const btn=e.target.closest("button[data-tab]");
  if(btn)switchTab(btn.dataset.tab);
 });
-
-$("prevMonth").onclick=()=>{
- currentMonth.setMonth(currentMonth.getMonth()-1);
- renderCalendar();
-};
-
-$("nextMonth").onclick=()=>{
- currentMonth.setMonth(currentMonth.getMonth()+1);
- renderCalendar();
-};
-
+$("prevMonth").onclick=()=>{currentMonth.setMonth(currentMonth.getMonth()-1);renderCalendar();};
+$("nextMonth").onclick=()=>{currentMonth.setMonth(currentMonth.getMonth()+1);renderCalendar();};
 $("shiftProcess").onchange=updateCalculation;
-$("shiftPercent").oninput=()=>{
- $("shiftActual").value="";
- updateCalculation();
-};
+$("shiftPercent").oninput=()=>{$("shiftActual").value="";updateCalculation();};
 $("shiftActual").oninput=updateCalculation;
-
 $("saveShift").onclick=saveShift;
 $("deleteShift").onclick=deleteShift;
 $("statsPeriod").onchange=renderStats;
 $("savePayment").onclick=savePayment;
 $("addProcess").onclick=addProcess;
 $("createShare").onclick=createShare;
-$("addOffDay").onclick=addOffDay;
-$("removeOffDay").onclick=removeOffDay;
-$("saveCycle").onclick=saveCycle;
-
-$("offDate").onchange=renderTour;
-
 $("copyShare").onclick=async()=>{
- try{
-  await navigator.clipboard.writeText($("shareUrl").value);
-  toast("Ссылка скопирована");
- }catch(e){
-  $("shareUrl").select();
-  document.execCommand("copy");
-  toast("Скопируй ссылку");
- }
+ try{await navigator.clipboard.writeText($("shareUrl").value);toast("Ссылка скопирована");}
+ catch(e){$("shareUrl").select();document.execCommand("copy");toast("Скопируй ссылку");}
 };
-
 $("exportData").onclick=exportData;
 $("importButton").onclick=()=>$("importFile").click();
-
-$("importFile").onchange=e=>{
- if(e.target.files[0])importData(e.target.files[0]);
-};
-
+$("importFile").onchange=e=>{if(e.target.files[0])importData(e.target.files[0]);};
 $("resetData").onclick=()=>{
  if(confirm("Удалить все смены, выплаты и настройки? Это действие необратимо.")){
-  data=defaultData();
-  saveLocal();
-  toast("Данные удалены");
+  data=defaultData();saveLocal();toast("Данные удалены");
  }
 };
 
 /* РЕЖИМ ПРОСМОТРА */
-
 function setupViewer(){
+ document.body.classList.add("viewer");
  $("viewerBanner").classList.remove("hidden");
+ $("tabs").querySelector('[data-tab="payments"]').classList.remove("hidden");
  $("tabs").querySelector('[data-tab="settings"]').classList.add("hidden");
  $("shiftEditor").classList.add("hidden");
- $("offDayControls").classList.add("hidden");
+ document.querySelectorAll("#calendar button").forEach(b=>b.disabled=true);
  $("subtitle").textContent="Общий календарь — только просмотр";
+}
 
+/* ЗАПУСК */
+if(viewer){
+ setupViewer();
+ $("paymentDate").value=today();
  $("paymentDate").disabled=true;
  $("paymentAmount").disabled=true;
  $("paymentNote").disabled=true;
  $("savePayment").classList.add("hidden");
-}
-
-/* ЗАПУСК */
-
-if(viewer){
- setupViewer();
- $("paymentDate").value=today();
+ $("resetData").classList.add("hidden");
+ $("settings").classList.add("hidden");
  loadShared();
 }else{
  $("shiftDate").value=today();
  $("paymentDate").value=today();
- $("offDate").value=today();
-
  renderAll();
-
  if(localStorage.getItem(WRITE_KEY)){
   syncNow();
  }
@@ -1171,3 +720,5 @@ if(viewer){
 </script>
 </body>
 </html>
+
+Оставь этот вариант дизайна и функционала, но добавь сроки окончания вахты и почини выходные 
