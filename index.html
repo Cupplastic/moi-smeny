@@ -397,7 +397,7 @@ async function loadShared(){
   console.error(e);
   $("calendarGrid").innerHTML="<p>Не удалось загрузить календарь. Проверь ссылку или подключение к интернету.</p>";
   setSyncStatus("Ошибка загрузки");
- }
+ }}
 
 /* ВАХТОВЫЙ ЦИКЛ */
 
@@ -412,7 +412,10 @@ function cycleStatus(date){
  const current=new Date(date+"T12:00:00");
  const diff=Math.floor((current-start)/86400000);
 
- const earlierOffDays=data.offDays.filter(d=>d<date).length;
+ const earlierOffDays=data.offDays.filter(d=>
+  d>=data.cycle.start && d<date
+ ).length;
+
  const adjusted=diff-earlierOffDays;
 
  const work=Number(data.cycle.work)||33;
